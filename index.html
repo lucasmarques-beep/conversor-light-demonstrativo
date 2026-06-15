@@ -1,0 +1,724 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Conversor · Demonstrativo Light</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+  :root {
+    --azul:    #1F3864;
+    --azul-md: #2E75B6;
+    --azul-lt: #D9E1F2;
+    --verde:   #E2EFDA;
+    --laranja: #FCE4D6;
+    --cinza:   #F5F5F5;
+    --texto:   #1a1a2e;
+    --borda:   #CCCCCC;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Segoe UI', Arial, sans-serif;
+    background: #f0f4f8;
+    color: var(--texto);
+    min-height: 100vh;
+  }
+
+  header {
+    background: var(--azul);
+    color: #fff;
+    padding: 20px 32px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+  }
+
+  header .logo {
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: 1px;
+  }
+
+  header .sub {
+    font-size: 13px;
+    opacity: 0.75;
+    margin-top: 2px;
+  }
+
+  .badge {
+    margin-left: auto;
+    background: var(--azul-md);
+    color: #fff;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 4px 10px;
+    border-radius: 20px;
+    letter-spacing: 0.5px;
+  }
+
+  main {
+    max-width: 780px;
+    margin: 40px auto;
+    padding: 0 20px;
+  }
+
+  .card {
+    background: #fff;
+    border-radius: 10px;
+    box-shadow: 0 2px 12px rgba(0,0,0,0.08);
+    padding: 32px;
+    margin-bottom: 24px;
+  }
+
+  .card h2 {
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--azul);
+    margin-bottom: 16px;
+    padding-bottom: 10px;
+    border-bottom: 2px solid var(--azul-lt);
+  }
+
+  /* Drop zone */
+  .dropzone {
+    border: 2px dashed var(--azul-md);
+    border-radius: 8px;
+    padding: 40px 20px;
+    text-align: center;
+    cursor: pointer;
+    transition: background 0.2s, border-color 0.2s;
+    background: #fafcff;
+  }
+
+  .dropzone:hover, .dropzone.drag-over {
+    background: var(--azul-lt);
+    border-color: var(--azul);
+  }
+
+  .dropzone .icon {
+    font-size: 40px;
+    margin-bottom: 10px;
+  }
+
+  .dropzone p {
+    font-size: 14px;
+    color: #555;
+  }
+
+  .dropzone p strong {
+    color: var(--azul);
+  }
+
+  .dropzone input[type="file"] { display: none; }
+
+  /* Info box */
+  .info-box {
+    display: none;
+    background: var(--verde);
+    border-left: 4px solid #70ad47;
+    border-radius: 6px;
+    padding: 14px 18px;
+    margin-top: 16px;
+    font-size: 13px;
+    color: #375623;
+  }
+
+  .info-box.show { display: block; }
+
+  /* Resumo */
+  .resumo-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    margin-top: 8px;
+  }
+
+  .resumo-item {
+    background: var(--cinza);
+    border-radius: 8px;
+    padding: 14px;
+    text-align: center;
+  }
+
+  .resumo-item .valor {
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--azul);
+  }
+
+  .resumo-item .label {
+    font-size: 11px;
+    color: #666;
+    margin-top: 4px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+
+  /* Legenda tipo GD */
+  .legenda {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-top: 12px;
+  }
+
+  .legenda-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    color: #555;
+  }
+
+  .legenda-cor {
+    width: 14px;
+    height: 14px;
+    border-radius: 3px;
+    border: 1px solid #ccc;
+  }
+
+  /* Botão */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--azul);
+    color: #fff;
+    border: none;
+    border-radius: 7px;
+    padding: 12px 24px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.2s, transform 0.1s;
+    width: 100%;
+    justify-content: center;
+    margin-top: 8px;
+  }
+
+  .btn:hover { background: var(--azul-md); }
+  .btn:active { transform: scale(0.98); }
+  .btn:disabled { background: #aaa; cursor: not-allowed; }
+
+  /* Progress */
+  .progress-wrap {
+    display: none;
+    margin-top: 16px;
+  }
+
+  .progress-wrap.show { display: block; }
+
+  .progress-bar-bg {
+    background: #e0e0e0;
+    border-radius: 10px;
+    height: 8px;
+    overflow: hidden;
+  }
+
+  .progress-bar {
+    height: 100%;
+    background: linear-gradient(90deg, var(--azul-md), var(--azul));
+    border-radius: 10px;
+    width: 0%;
+    transition: width 0.3s;
+  }
+
+  .progress-label {
+    font-size: 12px;
+    color: #666;
+    margin-top: 6px;
+    text-align: center;
+  }
+
+  /* Erro */
+  .erro {
+    display: none;
+    background: #fdecea;
+    border-left: 4px solid #e53935;
+    border-radius: 6px;
+    padding: 12px 16px;
+    margin-top: 12px;
+    font-size: 13px;
+    color: #b71c1c;
+  }
+
+  .erro.show { display: block; }
+
+  /* Tabela prévia */
+  .tabela-wrap {
+    overflow-x: auto;
+    margin-top: 16px;
+    border-radius: 8px;
+    border: 1px solid var(--borda);
+    display: none;
+  }
+
+  .tabela-wrap.show { display: block; }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12px;
+  }
+
+  thead th {
+    background: var(--azul);
+    color: #fff;
+    padding: 8px 10px;
+    text-align: center;
+    white-space: nowrap;
+    font-weight: 600;
+  }
+
+  tbody tr:nth-child(even) { background: var(--cinza); }
+  tbody tr:hover { background: var(--azul-lt); }
+
+  tbody td {
+    padding: 6px 10px;
+    text-align: center;
+    white-space: nowrap;
+    border-bottom: 1px solid #eee;
+  }
+
+  .td-gd1 { background: var(--verde) !important; }
+  .td-gd2 { background: var(--azul-lt) !important; }
+  .td-gd3 { background: var(--laranja) !important; }
+
+  .nota {
+    font-size: 11px;
+    color: #888;
+    margin-top: 8px;
+    text-align: center;
+  }
+
+  footer {
+    text-align: center;
+    font-size: 12px;
+    color: #aaa;
+    padding: 24px;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <div class="logo">⚡ Conversor · Light</div>
+    <div class="sub">Demonstrativo de Energia Gerada · Resumo por UC</div>
+  </div>
+  <span class="badge">Nextron Energia</span>
+</header>
+
+<main>
+
+  <!-- Upload -->
+  <div class="card">
+    <h2>1. Selecione o arquivo XLS da Light</h2>
+    <div class="dropzone" id="dropzone">
+      <div class="icon">📂</div>
+      <p><strong>Clique aqui</strong> ou arraste o arquivo .XLS / .XLSX</p>
+      <p style="margin-top:6px;font-size:12px;color:#999;">Exportado diretamente do portal Light · Demonstrativo GD</p>
+      <input type="file" id="fileInput" accept=".xls,.xlsx">
+    </div>
+    <div class="info-box" id="infoBox"></div>
+    <div class="erro" id="erroUpload"></div>
+  </div>
+
+  <!-- Resumo e geração -->
+  <div class="card" id="cardResumo" style="display:none">
+    <h2>2. Resumo do arquivo</h2>
+
+    <div class="resumo-grid">
+      <div class="resumo-item">
+        <div class="valor" id="rUsina">-</div>
+        <div class="label">Usina (instalação)</div>
+      </div>
+      <div class="resumo-item">
+        <div class="valor" id="rUCs">-</div>
+        <div class="label">UCs beneficiárias</div>
+      </div>
+      <div class="resumo-item">
+        <div class="valor" id="rPeriodos">-</div>
+        <div class="label">Períodos</div>
+      </div>
+    </div>
+
+    <div class="legenda" style="margin-top:16px">
+      <div class="legenda-item"><div class="legenda-cor" style="background:var(--verde)"></div> GD I (transf. col. K)</div>
+      <div class="legenda-item"><div class="legenda-cor" style="background:var(--azul-lt)"></div> GD II (transf. col. R)</div>
+      <div class="legenda-item"><div class="legenda-cor" style="background:var(--laranja)"></div> GD III (transf. col. X)</div>
+    </div>
+
+    <div class="tabela-wrap show" id="tabelaWrap">
+      <table id="previewTable">
+        <thead>
+          <tr>
+            <th>Usina</th><th>UC Beneficiária</th><th>UC Geradora</th>
+            <th>Período</th><th>Tipo GD</th><th>Energia Injetada</th>
+            <th>Saldo Anterior</th><th>Compensação</th><th>Transferência</th>
+            <th>Recebimento</th><th>Saldo Atual</th><th>Saldo a Expirar</th><th>% Rateio</th>
+          </tr>
+        </thead>
+        <tbody id="previewBody"></tbody>
+      </table>
+      <p class="nota" id="notaPreview"></p>
+    </div>
+
+    <div class="progress-wrap" id="progressWrap">
+      <div class="progress-bar-bg"><div class="progress-bar" id="progressBar"></div></div>
+      <div class="progress-label" id="progressLabel">Processando...</div>
+    </div>
+
+    <div class="erro" id="erroProcessamento"></div>
+
+    <button class="btn" id="btnGerar" onclick="gerarExcel()">
+      ⬇️ Gerar e baixar Excel resumido
+    </button>
+  </div>
+
+</main>
+
+<footer>Nextron Energia · Conversor Demonstrativo Light · v1.0</footer>
+
+<script>
+// ─── Mapeamento de colunas (0-based) ─────────────────────────────────────────
+const GD1_COLS      = [8,9,10,11,12,13,14];   // I-O
+const GD2_COLS      = [15,16,17,18,19,20];     // P-U
+const GD3_COLS      = [21,22,23,24,25,26];     // V-AA
+const INJETADA_COL  = { 'GD I': 10, 'GD II': 17, 'GD III': 23 };  // K, R, X
+const RECEBIMENTO_COL = { 'GD I': 11, 'GD II': 18, 'GD III': 24 }; // L, S, Y
+
+let dadosProcessados = [];
+
+// ─── Upload / Drag & Drop ────────────────────────────────────────────────────
+const dropzone  = document.getElementById('dropzone');
+const fileInput = document.getElementById('fileInput');
+
+dropzone.addEventListener('click', () => fileInput.click());
+dropzone.addEventListener('dragover', e => { e.preventDefault(); dropzone.classList.add('drag-over'); });
+dropzone.addEventListener('dragleave', () => dropzone.classList.remove('drag-over'));
+dropzone.addEventListener('drop', e => {
+  e.preventDefault();
+  dropzone.classList.remove('drag-over');
+  if (e.dataTransfer.files[0]) processarArquivo(e.dataTransfer.files[0]);
+});
+fileInput.addEventListener('change', () => {
+  if (fileInput.files[0]) processarArquivo(fileInput.files[0]);
+});
+
+function processarArquivo(file) {
+  esconderErro('erroUpload');
+  const infoBox = document.getElementById('infoBox');
+  infoBox.className = 'info-box';
+  infoBox.textContent = '';
+
+  const reader = new FileReader();
+  reader.onload = e => {
+    try {
+      const data = new Uint8Array(e.target.result);
+      const wb   = XLSX.read(data, { type: 'array', cellDates: false });
+      const ws   = wb.Sheets[wb.SheetNames[0]];
+      const rows = XLSX.utils.sheet_to_json(ws, { header: 1, defval: 0 });
+
+      // Filtrar linhas vazias
+      const linhas = rows.filter(r => r.some(c => c !== 0 && c !== '' && c !== null));
+
+      // Identificar UCs geradoras: col A (índice 0) preenchida
+      const ucsGeradoras = new Set();
+      linhas.forEach(r => {
+        if (r[0] && r[0] !== 0 && r[1]) ucsGeradoras.add(r[1]);
+      });
+
+      if (ucsGeradoras.size === 0) {
+        mostrarErro('erroUpload', 'Não foi possível identificar a UC geradora. Verifique se o arquivo é o demonstrativo correto da Light.');
+        return;
+      }
+
+      // Coletar períodos únicos e UCs beneficiárias
+      const periodos = [...new Set(linhas.map(r => r[3]).filter(p => p && p !== 0))].sort().reverse();
+      const ucsBenef = [...new Set(linhas.filter(r => !ucsGeradoras.has(r[1]) && r[1]).map(r => r[1]))].sort((a,b) => a-b);
+      const instUsina = [...ucsGeradoras][0];
+
+      // Mostrar info
+      infoBox.innerHTML = `✅ Arquivo lido com sucesso: <strong>${file.name}</strong> · ${linhas.length} linhas · Usina <strong>${formatInt(instUsina)}</strong>`;
+      infoBox.className = 'info-box show';
+
+      // Atualizar resumo
+      document.getElementById('rUsina').textContent    = formatInt(instUsina);
+      document.getElementById('rUCs').textContent      = ucsBenef.length;
+      document.getElementById('rPeriodos').textContent = periodos.length;
+
+      // Processar dados
+      dadosProcessados = processarDados(linhas, ucsGeradoras, periodos, ucsBenef, instUsina);
+
+      // Preview (até 20 linhas)
+      renderizarPreview(dadosProcessados);
+
+      document.getElementById('cardResumo').style.display = 'block';
+      document.getElementById('cardResumo').scrollIntoView({ behavior: 'smooth' });
+
+    } catch(err) {
+      mostrarErro('erroUpload', 'Erro ao ler o arquivo: ' + err.message);
+    }
+  };
+  reader.readAsArrayBuffer(file);
+}
+
+// ─── Processamento principal ──────────────────────────────────────────────────
+function processarDados(linhas, ucsGeradoras, periodos, ucsBenef, instUsina) {
+  // Pré-calcular tipo GD e energia injetada por período (linha da usina)
+  const tipoPorPeriodo     = {};
+  const injetadaPorPeriodo = {};
+
+  periodos.forEach(periodo => {
+    const gerFP = linhas.find(r => ucsGeradoras.has(r[1]) && r[3] === periodo && r[4] == 1);
+    if (!gerFP) { tipoPorPeriodo[periodo] = '-'; injetadaPorPeriodo[periodo] = 0; return; }
+
+    const gd1 = GD1_COLS.reduce((s,c) => s + (Number(gerFP[c]) || 0), 0);
+    const gd2 = GD2_COLS.reduce((s,c) => s + (Number(gerFP[c]) || 0), 0);
+    const gd3 = GD3_COLS.reduce((s,c) => s + (Number(gerFP[c]) || 0), 0);
+
+    const tipo = gd1 > 0 ? 'GD I' : gd2 > 0 ? 'GD II' : gd3 > 0 ? 'GD III' : '-';
+    tipoPorPeriodo[periodo]     = tipo;
+    injetadaPorPeriodo[periodo] = tipo !== '-' ? (Number(gerFP[INJETADA_COL[tipo]]) || 0) : 0;
+  });
+
+  const resultado = [];
+
+  periodos.forEach(periodo => {
+    const tipoGD        = tipoPorPeriodo[periodo];
+    const energiaInj    = injetadaPorPeriodo[periodo];
+    const recebCol      = RECEBIMENTO_COL[tipoGD] || 18;
+
+    ucsBenef.forEach(uc => {
+      const linhasUcPer = linhas.filter(r => r[1] == uc && r[3] === periodo);
+      const fp = linhasUcPer.find(r => r[4] == 1) || null;
+      const pt = linhasUcPer.find(r => r[4] == 2) || null;
+      if (!fp && !pt) return;
+
+      const soma = col => (Number((fp || {})[col] || 0)) + (Number((pt || {})[col] || 0));
+
+      const saldoAnt    = soma(15);
+      const comp        = soma(16);
+      const transf      = soma(17);
+      const expirar     = soma(18);
+      const saldoAt     = soma(19);
+      const recebimento = soma(recebCol);
+      const ucGer       = fp ? (fp[2] || '') : '';
+
+      const pctRateio = energiaInj > 0 ? recebimento / energiaInj : null;
+
+      resultado.push({
+        usina:          instUsina,
+        ucBenef:        uc,
+        ucGer:          ucGer,
+        periodo:        periodo,
+        tipoGD:         tipoGD,
+        energiaInj:     energiaInj,
+        saldoAnt:       saldoAnt,
+        comp:           comp,
+        transf:         transf,
+        recebimento:    recebimento,
+        saldoAt:        saldoAt,
+        expirar:        expirar,
+        pctRateio:      pctRateio,
+      });
+    });
+  });
+
+  return resultado;
+}
+
+// ─── Preview ──────────────────────────────────────────────────────────────────
+function renderizarPreview(dados) {
+  const tbody = document.getElementById('previewBody');
+  tbody.innerHTML = '';
+  const MAX = 30;
+  const slice = dados.slice(0, MAX);
+
+  slice.forEach(r => {
+    const tr = document.createElement('tr');
+    const cls = r.tipoGD === 'GD I' ? 'td-gd1' : r.tipoGD === 'GD II' ? 'td-gd2' : r.tipoGD === 'GD III' ? 'td-gd3' : '';
+    tr.className = cls;
+    tr.innerHTML = `
+      <td>${formatInt(r.usina)}</td>
+      <td>${formatInt(r.ucBenef)}</td>
+      <td>${formatInt(r.ucGer)}</td>
+      <td>${r.periodo}</td>
+      <td><strong>${r.tipoGD}</strong></td>
+      <td>${fmtNum(r.energiaInj)}</td>
+      <td>${fmtNum(r.saldoAnt)}</td>
+      <td>${fmtNum(r.comp)}</td>
+      <td>${fmtNum(r.transf)}</td>
+      <td>${fmtNum(r.recebimento)}</td>
+      <td>${fmtNum(r.saldoAt)}</td>
+      <td>${fmtNum(r.expirar)}</td>
+      <td>${r.pctRateio !== null ? fmtPct(r.pctRateio) : '-'}</td>
+    `;
+    tbody.appendChild(tr);
+  });
+
+  document.getElementById('notaPreview').textContent =
+    dados.length > MAX ? `Mostrando ${MAX} de ${dados.length} linhas. O Excel conterá todas.` : `Total: ${dados.length} linhas.`;
+}
+
+// ─── Gerar Excel ─────────────────────────────────────────────────────────────
+function gerarExcel() {
+  if (!dadosProcessados.length) return;
+
+  const btn = document.getElementById('btnGerar');
+  btn.disabled = true;
+  setProgresso(10, 'Criando planilha...');
+
+  setTimeout(() => {
+    try {
+      const wb = XLSX.utils.book_new();
+
+      // ── Cabeçalhos ──
+      const headers = [
+        'Usina', 'UC Beneficiária', 'UC Geradora', 'Período', 'Tipo GD',
+        'Energia Injetada (kWh)', 'Saldo Anterior (kWh)', 'Compensação (kWh)',
+        'Transferência (kWh)', 'Recebimento (kWh)', 'Saldo Atual (kWh)',
+        'Saldo a Expirar (kWh)', '% Rateio'
+      ];
+
+      setProgresso(30, 'Montando linhas...');
+
+      const wsData = [headers];
+      dadosProcessados.forEach(r => {
+        wsData.push([
+          formatInt(r.usina),
+          formatInt(r.ucBenef),
+          formatInt(r.ucGer),
+          r.periodo,
+          r.tipoGD,
+          r.energiaInj,
+          r.saldoAnt,
+          r.comp,
+          r.transf,
+          r.recebimento,
+          r.saldoAt,
+          r.expirar,
+          r.pctRateio !== null ? r.pctRateio : '',
+        ]);
+      });
+
+      setProgresso(60, 'Aplicando formatação...');
+
+      const ws = XLSX.utils.aoa_to_sheet(wsData);
+
+      // Larguras das colunas
+      ws['!cols'] = [
+        {wch:14},{wch:16},{wch:14},{wch:10},{wch:8},
+        {wch:18},{wch:16},{wch:16},{wch:16},{wch:16},{wch:14},{wch:16},{wch:10}
+      ];
+
+      // Estilo de cabeçalho via cell styles (suportado pelo xlsx)
+      headers.forEach((_, i) => {
+        const cellRef = XLSX.utils.encode_cell({ r: 0, c: i });
+        if (!ws[cellRef]) return;
+        ws[cellRef].s = {
+          font:      { bold: true, color: { rgb: 'FFFFFF' }, sz: 10 },
+          fill:      { fgColor: { rgb: '1F3864' } },
+          alignment: { horizontal: 'center', vertical: 'center', wrapText: true },
+          border:    { top:{style:'thin'}, bottom:{style:'thin'}, left:{style:'thin'}, right:{style:'thin'} }
+        };
+      });
+
+      // Cores por linha baseadas no Tipo GD
+      const corGD = { 'GD I': 'E2EFDA', 'GD II': 'D9E1F2', 'GD III': 'FCE4D6' };
+
+      dadosProcessados.forEach((r, rowIdx) => {
+        const excelRow = rowIdx + 1; // +1 por causa do header
+        const cor = corGD[r.tipoGD] || 'F5F5F5';
+
+        headers.forEach((_, colIdx) => {
+          const cellRef = XLSX.utils.encode_cell({ r: excelRow, c: colIdx });
+          if (!ws[cellRef]) ws[cellRef] = { v: '', t: 's' };
+
+          const isNum = colIdx >= 5 && colIdx <= 11;
+          const isPct = colIdx === 12;
+
+          ws[cellRef].s = {
+            fill:      { fgColor: { rgb: cor } },
+            alignment: { horizontal: isNum || isPct ? 'right' : 'center', vertical: 'center' },
+            border:    { top:{style:'thin',color:{rgb:'CCCCCC'}}, bottom:{style:'thin',color:{rgb:'CCCCCC'}}, left:{style:'thin',color:{rgb:'CCCCCC'}}, right:{style:'thin',color:{rgb:'CCCCCC'}} },
+            font:      { sz: 9 },
+          };
+
+          if (isNum) {
+            ws[cellRef].z = '#,##0.00';
+          } else if (isPct && r.pctRateio !== null) {
+            ws[cellRef].z = '0.00%';
+          }
+        });
+      });
+
+      setProgresso(85, 'Finalizando arquivo...');
+
+      XLSX.utils.book_append_sheet(wb, ws, 'Resumo Demonstrativo');
+
+      // Nome do arquivo com período
+      const periodos = [...new Set(dadosProcessados.map(r => r.periodo))].sort();
+      const sufixo = periodos.length === 1
+        ? periodos[0].replace('/', '-')
+        : `${periodos[0].replace('/', '-')}_a_${periodos[periodos.length-1].replace('/', '-')}`;
+
+      const nomeArquivo = `resumo_demonstrativo_light_${sufixo}.xlsx`;
+
+      setProgresso(100, 'Pronto!');
+      XLSX.writeFile(wb, nomeArquivo);
+
+      setTimeout(() => {
+        esconderProgresso();
+        btn.disabled = false;
+      }, 1200);
+
+    } catch(err) {
+      esconderProgresso();
+      mostrarErro('erroProcessamento', 'Erro ao gerar Excel: ' + err.message);
+      btn.disabled = false;
+    }
+  }, 50);
+}
+
+// ─── Utilitários ─────────────────────────────────────────────────────────────
+function setProgresso(pct, label) {
+  document.getElementById('progressWrap').className = 'progress-wrap show';
+  document.getElementById('progressBar').style.width = pct + '%';
+  document.getElementById('progressLabel').textContent = label;
+}
+
+function esconderProgresso() {
+  document.getElementById('progressWrap').className = 'progress-wrap';
+}
+
+function mostrarErro(id, msg) {
+  const el = document.getElementById(id);
+  el.textContent = '⚠️ ' + msg;
+  el.className = 'erro show';
+}
+
+function esconderErro(id) {
+  document.getElementById(id).className = 'erro';
+}
+
+function formatInt(v) {
+  if (!v && v !== 0) return '';
+  return parseInt(v).toString();
+}
+
+function fmtNum(v) {
+  if (v === null || v === undefined) return '-';
+  return Number(v).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+function fmtPct(v) {
+  return (v * 100).toFixed(2).replace('.', ',') + '%';
+}
+</script>
+</body>
+</html>
